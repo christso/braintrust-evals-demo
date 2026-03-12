@@ -1,0 +1,17 @@
+{
+  "name": "braintrust-evals-demo",
+  "module": "index.ts",
+  "type": "module",
+  "private": true,
+  "devDependencies": {
+    "@types/bun": "latest"
+  },
+  "peerDependencies": {
+    "typescript": "^5"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.78.0",
+    "autoevals": "^0.0.132",
+    "braintrust": "^3.4.0"
+  }
+}
