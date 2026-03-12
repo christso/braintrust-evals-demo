@@ -64,6 +64,9 @@ Eval("claude-code-eval", {
   task: async (input: string) => {
     return await runClaudeCode(input);
   },
-  scores: [Factuality],
+  scores: [
+    (args: { input: string; output: string; expected: string }) =>
+      Factuality({ ...args, model: "openai/gpt-5-mini" }),
+  ],
   maxConcurrency: 1, // sequential to avoid contention
 });
