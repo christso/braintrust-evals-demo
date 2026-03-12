@@ -1,5 +1,5 @@
 /**
- * Example Braintrust eval using Claude as both the model and LLM judge.
+ * Braintrust eval: Claude Code CLI as the harness, OpenRouter as the judge.
  *
  * Run with:
  *   bunx braintrust eval evals/example-eval.ts
@@ -7,14 +7,45 @@
  * Traces appear at: https://www.braintrust.dev/app
  */
 
-import Anthropic from "@anthropic-ai/sdk";
 import { Eval } from "braintrust";
 import { Factuality } from "autoevals";
+import { spawn } from "child_process";
 
-const client = new Anthropic();
-const MODEL = "claude-sonnet-4-20250514";
+const TIMEOUT_MS = 60_000;
 
-Eval("claude-qa-eval", {
+async function runClaudeCode(prompt: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const env = { ...process.env };
+    delete env.CLAUDECODE;
+
+    const child = spawn("claude", ["-p", prompt, "--output-format", "text"], {
+      env,
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+
+    let stdout = "";
+    let stderr = "";
+
+    child.stdout.on("data", (d: Buffer) => (stdout += d.toString()));
+    child.stderr.on("data", (d: Buffer) => (stderr += d.toString()));
+
+    const timer = setTimeout(() => {
+      child.kill("SIGTERM");
+      reject(new Error(`claude -p timed out after ${TIMEOUT_MS}ms`));
+    }, TIMEOUT_MS);
+
+    child.on("close", (code) => {
+      clearTimeout(timer);
+      if (code !== 0) {
+        reject(new Error(`claude exited ${code}: ${stderr}`));
+      } else {
+        resolve(stdout.trim());
+      }
+    });
+  });
+}
+
+Eval("claude-code-eval", {
   data: () => [
     {
       input: "What is the capital of France?",
@@ -31,13 +62,8 @@ Eval("claude-qa-eval", {
     },
   ],
   task: async (input: string) => {
-    const response = await client.messages.create({
-      model: MODEL,
-      max_tokens: 1024,
-      messages: [{ role: "user", content: input }],
-    });
-    const block = response.content[0];
-    return block?.type === "text" ? block.text : "";
+    return await runClaudeCode(input);
   },
   scores: [Factuality],
+  maxConcurrency: 1, // sequential to avoid contention
 });

@@ -10,8 +10,8 @@
     "typescript": "^5"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^0.78.0",
     "autoevals": "^0.0.132",
-    "braintrust": "^3.4.0"
+    "braintrust": "^3.4.0",
+    "openai": "^6.27.0"
   }
 }
